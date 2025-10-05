@@ -1,0 +1,116 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+
+  mongo: 
+    # Set the container name
+    container_name: mongo_db_container
+
+    # use mongodb version 7.0
+    image: mongo:7.0
+
+    # set environment variable
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: iot-masterclass
+      MONGO_INITDB_ROOT_PASSWORD: MasterClass9090
+
+    # Always restart the container if it fails
+    restart: always
+
+    networks:
+      - custom_connector_network   # use created network bridge
+
+    ports:
+      - 127.0.0.1:27017:27017   # open mongo db port to localhost
+    # persist data to a volume store to avoid loosing data on restart.
+    volumes:
+      - mongodb:/data/db
+
+  rabbitmq:
+    image: rabbitmq:management-alpine
+    # Set the container name
+    container_name: rabbitmq_container
+    restart: unless-stopped
+
+    # set environment variable
+    environment:
+      RABBITMQ_DEFAULT_USER: iotMasterClass
+      RABBITMQ_DEFAULT_PASS: MasterClass9090
+      RABBITMQ_CONFIG_FILE: /etc/rabbitmq/rabbitmq.conf
+    
+    networks:
+      - custom_connector_network   # use created network bridge
+
+    ports:
+      - "5672:5672"   # open AMQP port: amqp port is defined in code
+      - "15672:15672" # open management port
+      - "1883:1883"
+      - "15670:15670"
+
+    # command: ["rabbitmq-server", "start", "--plugins=rabbitmq_mqtt"]
+    command: "/bin/bash -c \"rabbitmq-plugins enable rabbitmq_mqtt rabbitmq_web_mqtt; rabbitmq-server\""
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq   # Using local-persist driver for RabbitMQ data
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+
+
+
+  # --------------------------
+  # ALL API SERVICES
+  all_api_service:
+    # Set the container name
+    container_name: all_api_container
+
+    # buid the docker file in folder
+    build:
+      context: .
+      dockerfile: main_all.Dockerfile
+
+    # Always restart the container if it fails
+    restart: always
+
+    # Define environment variables
+    environment:
+      PORT: ${PORT}
+      # rabbitmq access
+      RABBIT_MQ_USER_NAME: ${RABBIT_MQ_USER_NAME}
+      RABBIT_MQ_PASSWORD: ${RABBIT_MQ_PASSWORD}
+      RABBIT_MQ_HOST: rabbitmq
+      RABBIT_MQ_PORT: 15672
+      # default admin user
+      ADMIN_USER_EMAIL: ${ADMIN_USER_EMAIL}
+      ADMIN_USER_PASSWORD: ${ADMIN_USER_PASSWORD}
+
+      # API Keys
+      API_KEY: ${API_KEY}
+      WS_API_KEY: ${WS_API_KEY}
+
+      # Database Ports
+      DB_HOST: "mongodb://${DB_USER_NAME}:${DB_PASSWORD}@mongo_db_container"
+      DB_PORT: 27017
+      DB_Name: ${DB_Name}
+    
+    networks:
+      - custom_connector_network   # use created network bridge
+    ports:
+      - "${DEFAULT_PORT}:7000"
+    depends_on:
+      - mongo
+      - rabbitmq
+      
+# create volume for persistant storage
+volumes:
+  # mongodb volume
+  mongodb:
+    driver: local
+  # rabbitmq volume
+  rabbitmq_data:
+    driver: local
+
+
+# create network bridge access to resources
+networks:
+  custom_connector_network:
+    driver: bridge
+    # name: connector_network
