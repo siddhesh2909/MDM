@@ -1,0 +1,7 @@
+fastapi[all]
+pymongo
+bcrypt
+jose
+PyJWT
+pika 
+python-dotenv

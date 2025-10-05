@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dashboard
+  template:
+    metadata:
+      labels:
+        app: dashboard
+    spec:
+      containers:
+      - name: dashboard-container
+        image: starxi.azurecr.io/iot-dashboard-service:v1
+        env:
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: PORT
+        - name: USE_DEFAULT_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: USE_DEFAULT_PORT
+        - name: API_URL
+          value: "all-api-service"
+        - name: WS_URL
+          value: "all-api-service"
+        - name: DEFAULT_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: DEFAULT_PORT
+        - name: AUTH_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: AUTH_PORT
+        - name: DEVICE_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: DEVICE_PORT
+        - name: GROUP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: GROUP_PORT
+        - name: TELEMETRY_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: TELEMETRY_PORT
+        - name: USER_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: USER_PORT
+        - name: WS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: WS_PORT
+        ports:
+        - containerPort: 5000
+      imagePullSecrets:
+          - name: acr-auth
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard-service
+spec:
+  selector:
+    app: dashboard
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+  type: LoadBalancer

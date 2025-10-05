@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: event-hub-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: event-hub
+  template:
+    metadata:
+      labels:
+        app: event-hub
+    spec:
+      containers:
+      - name: event-hub-container
+        image: starxi.azurecr.io/iot-eventhub-service:v6
+        ports:
+        - containerPort: 3000
+        env:
+        - name: RABBIT_MQ_USER_NAME
+          valueFrom:
+            secretKeyRef:
+              name: env-secret
+              key: RABBIT_MQ_USER_NAME
+        - name: RABBIT_MQ_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: env-secret
+              key: RABBIT_MQ_PASSWORD
+        - name: RABBIT_MQ_HOST
+          value: rabbitmq-service
+        - name: RABBIT_MQ_AMQP_PORT
+          value: "5672"
+        - name: DB_HOST
+          value: mongo-service
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: env-secret
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: env-secret
+              key: DB_PASSWORD
+        - name: DB_PORT
+          value: "27017"
+        - name: DB_NAME
+          value: "IoT-Master-Database"
+        - name: WS_DEFAULT_URL
+          value: 'all-api-service'
+        - name: WS_URL
+          value: 'all-api-service'
+        - name: USE_DEFAULT_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: USE_DEFAULT_PORT
+        - name: WS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: WS_PORT
+        - name: WS_API_KEY
+          valueFrom:
+            configMapKeyRef:
+              name: env-config
+              key: WS_API_KEY
+      imagePullSecrets:
+          - name: acr-auth
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: event-hub-service
+spec:
+  selector:
+    app: event-hub
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: LoadBalancer

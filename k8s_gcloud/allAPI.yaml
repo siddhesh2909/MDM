@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: all-api-deployment
+spec:
+  selector:
+    matchLabels:
+      app: all-api
+  template:
+    metadata:
+      labels:
+        app: all-api
+    spec:
+            containers:
+            - name: all-api
+              image: starxi.azurecr.io/iot-all-api-service:v1 # Replace with the name of the Docker image built from main_all.Dockerfile
+              env:
+              # RabbitMQ credentials
+              - name: RABBIT_MQ_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    name: env-secret
+                    key: RABBIT_MQ_PASSWORD
+              - name: RABBIT_MQ_USER_NAME
+                valueFrom:
+                  secretKeyRef:
+                    name: env-secret
+                    key: RABBIT_MQ_USER_NAME
+              - name: RABBIT_MQ_HOST
+                value : rabbitmq-service
+              - name: RABBIT_MQ_PORT
+                value : "5672"
+
+              # Default Admin credentials
+              - name: ADMIN_USER_EMAIL
+                valueFrom:
+                  secretKeyRef:
+                    name: env-secret
+                    key: ADMIN_USER_EMAIL
+              - name: ADMIN_USER_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    name: env-secret
+                    key: ADMIN_USER_PASSWORD
+
+              # API credentials
+              - name: API_KEY
+                valueFrom:
+                  configMapKeyRef:
+                    key: API_KEY
+                    name: env-config
+              - name: WS_API_KEY
+                valueFrom:
+                  configMapKeyRef:
+                    key: WS_API_KEY
+                    name: env-config
+              # DB credentials
+              - name: DB_HOST
+                valueFrom:
+                  configMapKeyRef:
+                    key: MongoDB_URL
+                    name: env-config
+              - name: DB_PORT
+                value : "27017"
+              - name: DB_NAME
+                value : "IoT-Master-Database"
+              - name: DB_USER_NAME
+                value : "iot-masterclass"
+              - name: DB_PASSWORD
+                value : "MasterClass9090"
+              # PORTS
+              - name: PORT
+                valueFrom:
+                  configMapKeyRef:
+                    key: PORT
+                    name: env-config
+              ports:
+              - containerPort: 7000
+            imagePullSecrets:
+              - name: acr-auth
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: all-api-service
+spec:
+  selector:
+    app: all-api
+  ports:
+    - protocol: TCP
+      port: 8000 
+      targetPort: 7000
+  type: LoadBalancer

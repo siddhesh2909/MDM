@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq-deployment
+spec:
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      containers:
+      - name: rabbitmq
+        image: rabbitmq:management-alpine
+        env:
+        - name: RABBITMQ_DEFAULT_USER
+          value: iotMasterClass
+        - name: RABBITMQ_DEFAULT_PASS
+          value: MasterClass9090
+        - name: RABBITMQ_CONFIG_FILE
+          value: /etc/rabbitmq/rabbitmq.conf
+        command: ["/bin/bash", "-c", "rabbitmq-plugins enable rabbitmq_mqtt rabbitmq_web_mqtt; rabbitmq-server"]
+        ports:
+        - containerPort: 5672
+        - containerPort: 15672
+        - containerPort: 1883
+        - containerPort: 15670
+        volumeMounts:
+        - name: rabbitmq-data
+          mountPath: /var/lib/rabbitmq
+        - name: rabbitmq-config
+          mountPath: /etc/rabbitmq/rabbitmq.conf
+      volumes:
+      - name: rabbitmq-data
+        persistentVolumeClaim:
+          claimName: rabbitmq-pvc
+      - name: rabbitmq-config
+        configMap:
+          name: rabbitmq-config
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-service
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+  # The default port for RabbitMQ is 5672
+    - name: amqp
+      protocol: TCP
+      port: 5672
+      targetPort: 5672
+    - name: management
+      protocol: TCP
+      port: 15672
+      targetPort: 15672
+    - name: mqtt
+      protocol: TCP
+      port: 1883
+      targetPort: 1883
+    - name: mqttws
+      protocol: TCP
+      port: 15670
+      targetPort: 15670
+    
+  type: LoadBalancer    
+
+---
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rabbitmq-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq-config
+data:
+  rabbitmq.conf: |
+    mqtt.vhost            = /
+    mqtt.exchange         = iot_device.COMMAND
+    # 24 hours by default
+    mqtt.subscription_ttl = 86400000
+    mqtt.prefetch         = 10

@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: env-config
+data:
+  DB_PORT: "27017"
+  DB_Name: "IoT-Master-Database"
+  DB_USER_NAME: "iot-masterclass"
+  USE_DEFAULT_PORT: "true"
+  PORT: "8000"
+  DEFAULT_PORT: "8000"
+  AUTH_PORT: "8001"
+  DEVICE_PORT: "8002"
+  GROUP_PORT: "8003"
+  TELEMETRY_PORT: "8004"
+  USER_PORT: "8005"
+  WS_PORT: "8006"
+  RABBIT_MQ_USER_NAME: "iotMasterClass"
+  RABBIT_MQ_PORT: "15672"
+  ADMIN_USER_EMAIL: "admin@admin.com"
+  MongoDB_URL: "mongo-service"
+  API_KEY: "sPpqDue2OWqliMZGxmMRW4TK8R0uPUjlKe3i7S1oiJ5DfqgkQ9BvDRPT9sxOjN3y"
+  WS_API_KEY: "R34a55MurjaiGQRWe3udfmPzQbCiZSFtIGso8A4WR5u7VHVA4fAMjtUR3WbWpI4Matf2OIC5kp89fEoILXaZ1YHup6SX6OhFMJ0OZa0pKMmO1vgi302Q6lIFYi4bUmeBqsAel1Fz4Rp2YvQWYluPFjLhY:N40eGgWteRqyVSs2T7u4YGoplPH2br6ZcwdugdiAL6YqXAb3clPKHZSM5mqj1Vje587XQdhN5wqw8peYcj7Z8U5MVrlySmYsKZlrGlsK6h"

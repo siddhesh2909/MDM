@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>WebSocket Example with Channel Subscription</title>
+</head>
+
+<body>
+    <div>
+        <div>
+            <div>
+                <label for="usernameInput">Username:</label>
+                <input type="text" id="usernameInput" placeholder="Enter your username">
+            </div>
+            <div>
+                <label for="passwordInput">Password:</label>
+                <input type="password" id="passwordInput" placeholder="Enter your password">
+            </div>
+            <button onclick="loginAndGetToken()">Login and Connect</button>
+            <br><br>
+        </div>
+
+
+        <label for="channelSelect">Select a channel: </label>
+        <select id="channelSelect">
+            <option value="59e01437-3470-4f47-aaf3-fb6acddf6c1d">Channel 1</option>
+            <option value="e6096f43-3e70-445f-b769-f99c96532bb5">Channel 2</option>
+            <option value="72d48793-51d6-4ae7-951a-0c4312bf1230">Channel 3</option>
+        </select>
+        <button onclick="subscribeToChannel()">Subscribe to Channel</button>
+    </div>
+    <input type="text" id="messageInput" placeholder="Type a message">
+    <button onclick="sendMessage()">Send Message</button>
+    <div id="output"></div>
+    <script>
+        let socket = null;
+
+        async function loginAndGetToken() {
+            const usernameInput = document.getElementById("usernameInput");
+            const passwordInput = document.getElementById("passwordInput");
+
+            const username = usernameInput.value;
+            const password = passwordInput.value;
+
+            const endpoint = "http://127.0.0.1:8000/api/v1/auth/token";
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password,
+                    }),
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    token = data.access_token;
+                    connectToWebSocket(token);
+                } else {
+                    const data = await response.json();
+                    console.error("Login failed. Please check your credentials.");
+                }
+            } catch (error) {
+                console.error("Error while logging in:", error);
+            }
+        }
+
+        function connectToWebSocket(token) {
+            socket = new WebSocket(`ws://localhost:8000/ws/${token}`);
+
+            socket.addEventListener("message", (event) => {
+                const output = document.getElementById("output");
+                output.innerHTML += `<p>${event.data}</p>`;
+            });
+
+            socket.addEventListener("error", (event) => {
+                console.error("WebSocket error:", event);
+            });
+        }
+
+        function sendMessage() {
+            const messageInput = document.getElementById("messageInput");
+            const message = messageInput.value;
+
+            const channelSelect = document.getElementById("channelSelect");
+            const selectedChannel = channelSelect.value;
+
+            socket.send(selectedChannel + ":" + message);
+            messageInput.value = "";
+        }
+
+        function subscribeToChannel() {
+            const channelSelect = document.getElementById("channelSelect");
+            const selectedChannel = channelSelect.value;
+
+            // Send a subscribe message to the server
+            socket.send(`subscribe:${selectedChannel}`);
+        }
+    </script>
+</body>
+
+</html>
